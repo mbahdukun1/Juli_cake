@@ -30,7 +30,7 @@ type VariantDraft = { label: string; price: string };
 const EMPTY: Product = {
   id: '',
   name: '',
-  category: 'cake',
+  category: 'bolu',
   description: '',
   story: '',
   emoji: '🍰',
@@ -151,9 +151,9 @@ export default function ProductEditor({ initial, sortOrder, takenIds, onDone }: 
       .filter((v) => v.label || v.price);
 
     if (!name) return invalid('Nama menu wajib diisi.');
-    if (!cleanVariants.length) return invalid('Isi minimal satu ukuran dan harga.');
-    if (cleanVariants.some((v) => !v.label || !(v.price > 0)))
-      return invalid('Setiap ukuran harus punya label dan harga.');
+    if (!cleanVariants.length) return invalid('Isi minimal satu ukuran.');
+    if (cleanVariants.some((v) => !v.label))
+      return invalid('Setiap ukuran harus punya label. Harga boleh kosong (tampil "Harga menyusul").');
     if (new Set(cleanVariants.map((v) => v.label)).size !== cleanVariants.length)
       return invalid('Label ukuran tidak boleh kembar.');
     if (uploading) return invalid('Tunggu foto selesai diunggah.');
@@ -235,7 +235,7 @@ export default function ProductEditor({ initial, sortOrder, takenIds, onDone }: 
 
       <Section title="Info menu">
         <Field label="Nama menu">
-          <Input value={p.name} onChangeText={(v) => set('name', v)} placeholder="Red Velvet Cake" />
+          <Input value={p.name} onChangeText={(v) => set('name', v)} placeholder="Lapis Legit Prune" />
         </Field>
 
         <Field label="Kategori">
@@ -304,7 +304,7 @@ export default function ProductEditor({ initial, sortOrder, takenIds, onDone }: 
               onChangeText={(label) =>
                 setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, label } : x)))
               }
-              placeholder="20 cm / Box isi 6"
+              placeholder="1 loyang / 1 loaf"
               style={{ flex: 1.3 }}
             />
             <View style={[s.priceWrap, { flex: 1 }]}>
@@ -316,7 +316,7 @@ export default function ProductEditor({ initial, sortOrder, takenIds, onDone }: 
                     vs.map((x, j) => (j === i ? { ...x, price: price.replace(/\D/g, '') } : x))
                   )
                 }
-                placeholder="185.000"
+                placeholder="Kosong = menyusul"
                 keyboardType="numeric"
                 style={s.priceInput}
               />

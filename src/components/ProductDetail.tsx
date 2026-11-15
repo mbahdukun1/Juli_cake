@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatIDR, Product, Variant } from '../catalog';
+import { localizeProduct, phrase, useLang } from '../i18n';
 import { colors, font, radius, shadow } from '../theme';
 import { useViewportWidth } from '../useViewportWidth';
 import PhotoCarousel from './PhotoCarousel';
@@ -16,7 +17,7 @@ type Props = {
 };
 
 export default function ProductDetail({
-  product,
+  product: raw,
   initialVariant,
   qtyOf,
   onAdd,
@@ -25,10 +26,12 @@ export default function ProductDetail({
 }: Props) {
   const [variant, setVariant] = useState<Variant | null>(initialVariant);
   const viewport = useViewportWidth();
+  const { lang, t } = useLang();
 
-  useEffect(() => setVariant(initialVariant), [initialVariant, product?.id]);
+  useEffect(() => setVariant(initialVariant), [initialVariant, raw?.id]);
 
-  if (!product || !variant) return null;
+  if (!raw || !variant) return null;
+  const product = localizeProduct(raw, lang);
   const qty = qtyOf(product.id, variant.label);
 
   return (
@@ -68,12 +71,12 @@ export default function ProductDetail({
               <Text style={styles.story}>{product.story}</Text>
 
               <View style={styles.factRow}>
-                <Fact icon="🍽️" label="Porsi" value={product.servings} />
-                <Fact icon="⏰" label="Waktu siap" value={product.readyIn} />
-                <Fact icon="❄️" label="Penyimpanan" value={product.storage} />
+                <Fact icon="🍽️" label={t.servings} value={product.servings} />
+                <Fact icon="⏰" label={t.readyIn} value={product.readyIn} />
+                <Fact icon="❄️" label={t.storage} value={product.storage} />
               </View>
 
-              <Text style={styles.sectionLabel}>Bahan-bahan</Text>
+              <Text style={styles.sectionLabel}>{t.ingredients}</Text>
               <View style={styles.chipWrap}>
                 {product.ingredients.map((item) => (
                   <View key={item} style={styles.ingredientChip}>
@@ -83,11 +86,11 @@ export default function ProductDetail({
               </View>
 
               <View style={styles.allergenBox}>
-                <Text style={styles.allergenTitle}>⚠️ Mengandung</Text>
+                <Text style={styles.allergenTitle}>{t.contains}</Text>
                 <Text style={styles.allergenText}>{product.allergens.join(' · ')}</Text>
               </View>
 
-              <Text style={styles.sectionLabel}>Pilih ukuran</Text>
+              <Text style={styles.sectionLabel}>{t.chooseSize}</Text>
               <View style={styles.sizeWrap}>
                 {product.variants.map((v) => {
                   const active = v.label === variant.label;
@@ -98,7 +101,7 @@ export default function ProductDetail({
                       style={[styles.sizeCard, active && styles.sizeCardActive]}
                     >
                       <Text style={[styles.sizeLabel, active && { color: colors.primary }]}>
-                        {v.label}
+                        {phrase(v.label, lang)}
                       </Text>
                       <Text style={[styles.sizePrice, active && { color: colors.primary }]}>
                         {formatIDR(v.price)}
@@ -113,7 +116,7 @@ export default function ProductDetail({
           <View style={styles.actionBar}>
             <View style={{ flexShrink: 1 }}>
               <Text style={styles.actionLabel}>
-                {qty > 0 ? `${qty} × ${variant.label}` : variant.label}
+                {qty > 0 ? `${qty} × ${phrase(variant.label, lang)}` : phrase(variant.label, lang)}
               </Text>
               <Text style={styles.actionPrice}>
                 {formatIDR(qty > 0 ? qty * variant.price : variant.price)}
@@ -122,20 +125,20 @@ export default function ProductDetail({
 
             {qty > 0 ? (
               <View style={styles.actionGroup}>
-                <QtyStepper qty={qty} onChange={(d) => onAdd(product, variant, d)} />
+                <QtyStepper qty={qty} onChange={(d) => onAdd(raw, variant, d)} />
                 <Pressable
                   onPress={onGoToCart}
                   style={({ pressed }) => [styles.cartBtn, pressed && { opacity: 0.85 }]}
                 >
-                  <Text style={styles.cartBtnText}>Ke Keranjang</Text>
+                  <Text style={styles.cartBtnText}>{t.toCart}</Text>
                 </Pressable>
               </View>
             ) : (
               <Pressable
-                onPress={() => onAdd(product, variant, 1)}
+                onPress={() => onAdd(raw, variant, 1)}
                 style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.85 }]}
               >
-                <Text style={styles.addBtnText}>+ Tambah ke Keranjang</Text>
+                <Text style={styles.addBtnText}>{t.addToCart}</Text>
               </Pressable>
             )}
           </View>

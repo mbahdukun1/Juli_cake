@@ -1,6 +1,7 @@
 import { Linking } from 'react-native';
-import { formatIDR } from './catalog';
+import { formatIDR, formatTotal } from './catalog';
 import { WHATSAPP_NUMBER, BRAND } from './config';
+import { localizeProduct, phrase, strings } from './i18n';
 import type { CartLine } from './useCart';
 
 export type OrderForm = {
@@ -9,46 +10,42 @@ export type OrderForm = {
   note: string;
 };
 
-export function buildOrderMessage(
-  items: CartLine[],
-  total: number,
-  form: OrderForm
-): string {
-  const rows = items.map(
-    (l, i) =>
-      `${i + 1}. ${l.product.name} (${l.variant.label})\n` +
-      `    ${l.qty} x ${formatIDR(l.variant.price)} = ${formatIDR(l.qty * l.variant.price)}`
-  );
+export function buildOrderMessage(items: CartLine[], total: number, form: OrderForm): string {
+  const t = strings();
+  const rows = items.map((l, i) => {
+    const name = localizeProduct(l.product).name;
+    const priced = l.variant.price > 0;
+    return (
+      `${i + 1}. ${name} (${phrase(l.variant.label)})\n` +
+      (priced
+        ? `    ${l.qty} x ${formatIDR(l.variant.price)} = ${formatIDR(l.qty * l.variant.price)}`
+        : `    ${l.qty} ${t.pcs} (${t.waAskPrice})`)
+    );
+  });
 
   const lines = [
-    `Halo ${BRAND.name}! 👋`,
-    'Saya mau pesan:',
+    t.waGreeting(BRAND.name),
+    t.waIntro,
     '',
     ...rows,
     '',
-    `*TOTAL: ${formatIDR(total)}*`,
+    `*${t.total.toUpperCase()}: ${formatTotal(total, items.some((l) => !(l.variant.price > 0)))}*`,
     '',
-    `Nama    : ${form.name.trim() || '-'}`,
-    `Tgl ambil : ${form.date.trim() || '-'}`,
-    `Catatan : ${form.note.trim() || '-'}`,
+    `${t.waName}: ${form.name.trim() || '-'}`,
+    `${t.waDate}: ${form.date.trim() || '-'}`,
+    `${t.waNote}: ${form.note.trim() || '-'}`,
     '',
-    'Mohon dikonfirmasi ketersediaan & ongkirnya ya. Terima kasih yayayaya',
+    t.waClosing,
   ];
 
   return lines.join('\n');
 }
 
-export function openWhatsAppOrder(
-  items: CartLine[],
-  total: number,
-  form: OrderForm
-) {
+export function openWhatsAppOrder(items: CartLine[], total: number, form: OrderForm) {
   const text = encodeURIComponent(buildOrderMessage(items, total, form));
   return Linking.openURL(`https://wa.me/${WHATSAPP_NUMBER}?text=${text}`);
 }
 
-export function openWhatsAppChat(message = `Halo ${BRAND.name}, saya mau tanya-tanya dulu 🙂`) {
-  return Linking.openURL(
-    `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
-  );
+export function openWhatsAppChat(message = strings().waChat(BRAND.name)) {
+  return Linking.openURL(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`);
 }

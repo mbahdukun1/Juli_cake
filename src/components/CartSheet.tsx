@@ -9,8 +9,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { formatIDR, Product, Variant } from '../catalog';
+import { formatIDR, formatTotal, Product, Variant } from '../catalog';
 import { addDays, dateKey, formatFull, today } from '../dates';
+import { localizeProduct, phrase, useLang } from '../i18n';
 import { colors, font, radius, shadow } from '../theme';
 import type { CartLine } from '../useCart';
 import { openWhatsAppOrder, OrderForm } from '../whatsapp';
@@ -34,6 +35,7 @@ export default function CartSheet({
   onChangeQty,
   onSent,
 }: Props) {
+  const { lang, t } = useLang();
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
   const [pickedDate, setPickedDate] = useState<Date | null>(null);
@@ -65,7 +67,7 @@ export default function CartSheet({
           <View style={styles.handle} />
 
           <View style={styles.head}>
-            <Text style={styles.title}>Keranjang Pesanan</Text>
+            <Text style={styles.title}>{t.cartTitle}</Text>
             <Pressable onPress={onClose} hitSlop={10}>
               <Text style={styles.close}>✕</Text>
             </Pressable>
@@ -77,9 +79,7 @@ export default function CartSheet({
             keyboardShouldPersistTaps="handled"
           >
             {items.length === 0 ? (
-              <Text style={styles.empty}>
-                Keranjang masih kosong. Pilih kue favoritmu dulu ya 🧁
-              </Text>
+              <Text style={styles.empty}>{t.cartEmpty}</Text>
             ) : (
               items.map((l) => (
                 <View key={l.key} style={styles.line}>
@@ -93,10 +93,10 @@ export default function CartSheet({
 
                   <View style={{ flex: 1 }}>
                     <Text style={styles.lineName} numberOfLines={1}>
-                      {l.product.name}
+                      {localizeProduct(l.product, lang).name}
                     </Text>
                     <Text style={styles.lineMeta}>
-                      {l.variant.label} · {formatIDR(l.variant.price)}
+                      {phrase(l.variant.label, lang)} · {formatIDR(l.variant.price)}
                     </Text>
                     <Text style={styles.lineSubtotal}>
                       {formatIDR(l.qty * l.variant.price)}
@@ -115,30 +115,31 @@ export default function CartSheet({
             {items.length > 0 ? (
               <View style={styles.form}>
                 <Field
-                  label="Nama pemesan"
-                  placeholder="mis. Dicky"
+                  label={t.nameLabel}
+                  placeholder={t.namePlaceholder}
                   value={name}
                   onChangeText={setName}
                 />
 
                 <View style={{ gap: 8 }}>
-                  <Text style={styles.fieldLabel}>Tanggal ambil / kirim</Text>
+                  <Text style={styles.fieldLabel}>{t.dateLabel}</Text>
                   <DatePicker earliest={earliest} selected={date} onSelect={setPickedDate} />
                   {leadDays > 0 && slowest ? (
                     <Text style={styles.leadNote}>
-                      Paling cepat {formatFull(earliest)} — {slowest.product.name} butuh{' '}
-                      {leadDays} hari persiapan.
+                      {t.earliestNote(
+                        formatFull(earliest),
+                        localizeProduct(slowest.product, lang).name,
+                        leadDays
+                      )}
                     </Text>
                   ) : (
-                    <Text style={styles.leadNote}>
-                      Semua item ready stock, bisa diambil hari ini.
-                    </Text>
+                    <Text style={styles.leadNote}>{t.allReady}</Text>
                   )}
                 </View>
 
                 <Field
-                  label="Catatan (opsional)"
-                  placeholder="Tulisan di kue, alamat antar, dll."
+                  label={t.noteLabel}
+                  placeholder={t.notePlaceholder}
                   value={note}
                   onChangeText={setNote}
                   multiline
@@ -148,8 +149,10 @@ export default function CartSheet({
           </ScrollView>
 
           <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalValue}>{formatIDR(total)}</Text>
+            <Text style={styles.totalLabel}>{t.total}</Text>
+            <Text style={styles.totalValue}>
+              {formatTotal(total, items.some((l) => !(l.variant.price > 0)))}
+            </Text>
           </View>
 
           <Pressable
@@ -161,12 +164,10 @@ export default function CartSheet({
               pressed && { opacity: 0.85 },
             ]}
           >
-            <Text style={styles.waText}>Kirim Pesanan via WhatsApp</Text>
+            <Text style={styles.waText}>{t.sendOrder}</Text>
           </Pressable>
 
-          <Text style={styles.note}>
-            Pesanan akan terbuka di WhatsApp dengan rincian yang sudah terisi otomatis.
-          </Text>
+          <Text style={styles.note}>{t.sendNote}</Text>
         </View>
       </View>
     </Modal>

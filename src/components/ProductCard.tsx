@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatIDR, Product, Variant } from '../catalog';
+import { localizeProduct, phrase, useLang } from '../i18n';
 import { colors, font, radius, shadow, transition } from '../theme';
 import PhotoCarousel from './PhotoCarousel';
 import QtyStepper from './QtyStepper';
@@ -14,13 +15,15 @@ type Props = {
 };
 
 export default function ProductCard({
-  product,
+  product: raw,
   width,
   qtyOf,
   onAdd,
   onOpenDetail,
 }: Props) {
-  const [variant, setVariant] = useState<Variant>(product.variants[0]);
+  const { lang, t } = useLang();
+  const product = localizeProduct(raw, lang);
+  const [variant, setVariant] = useState<Variant>(raw.variants[0]);
   const [hovered, setHovered] = useState(false);
   const qty = qtyOf(product.id, variant.label);
 
@@ -43,8 +46,8 @@ export default function ProductCard({
         tint={product.tint}
         tintDeep={product.tintDeep}
         hovered={hovered}
-        onPress={() => onOpenDetail(product, variant)}
-        accessibilityLabel={`Lihat detail ${product.name}`}
+        onPress={() => onOpenDetail(raw, variant)}
+        accessibilityLabel={t.viewDetailOf(product.name)}
       >
         {product.badge ? (
           <View style={styles.badge}>
@@ -56,13 +59,13 @@ export default function ProductCard({
           <Text style={styles.readyText}>{product.readyIn}</Text>
         </View>
 
-        <Pressable onPress={() => onOpenDetail(product, variant)} style={styles.detailHint}>
-          <Text style={styles.detailHintText}>Lihat detail →</Text>
+        <Pressable onPress={() => onOpenDetail(raw, variant)} style={styles.detailHint}>
+          <Text style={styles.detailHintText}>{t.viewDetail}</Text>
         </Pressable>
       </PhotoCarousel>
 
       <View style={styles.body}>
-        <Pressable onPress={() => onOpenDetail(product, variant)}>
+        <Pressable onPress={() => onOpenDetail(raw, variant)}>
           <Text style={styles.name} numberOfLines={1}>
             {product.name}
           </Text>
@@ -78,7 +81,7 @@ export default function ProductCard({
         </View>
 
         <Text style={styles.ingredients} numberOfLines={1}>
-          <Text style={styles.ingredientsLabel}>Bahan: </Text>
+          <Text style={styles.ingredientsLabel}>{t.ingredientsShort}</Text>
           {product.ingredients.slice(0, 3).join(', ').toLowerCase()}…
         </Text>
 
@@ -94,7 +97,7 @@ export default function ProductCard({
                 style={[styles.variantChip, active && styles.variantChipActive]}
               >
                 <Text style={[styles.variantText, active && styles.variantTextActive]}>
-                  {v.label}
+                  {phrase(v.label, lang)}
                 </Text>
               </Pressable>
             );
@@ -105,18 +108,18 @@ export default function ProductCard({
           <View style={{ flexShrink: 1 }}>
             <Text style={styles.price}>{formatIDR(variant.price)}</Text>
             <Text style={[styles.subtotal, qty === 0 && styles.subtotalIdle]}>
-              {qty > 0 ? `${qty} pcs · ${formatIDR(qty * variant.price)}` : 'per item'}
+              {qty > 0 ? `${qty} ${t.pcs} · ${formatIDR(qty * variant.price)}` : t.perItem}
             </Text>
           </View>
 
           {qty > 0 ? (
-            <QtyStepper qty={qty} size="sm" onChange={(d) => onAdd(product, variant, d)} />
+            <QtyStepper qty={qty} size="sm" onChange={(d) => onAdd(raw, variant, d)} />
           ) : (
             <Pressable
-              onPress={() => onAdd(product, variant, 1)}
+              onPress={() => onAdd(raw, variant, 1)}
               style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.75 }]}
             >
-              <Text style={styles.addText}>+ Pesan</Text>
+              <Text style={styles.addText}>{t.add}</Text>
             </Pressable>
           )}
         </View>

@@ -102,5 +102,7 @@ export function useCart(products: Product[] = PRODUCTS, catalogReady = true) {
     [items]
   );
 
-  return { items, totalQty, totalPrice, hydrated, add, remove, clear, qtyOf };
+  const pricePending = useMemo(() => items.some((l) => !(l.variant.price > 0)), [items]);
+
+  return { items, totalQty, totalPrice, pricePending, hydrated, add, remove, clear, qtyOf };
 }

@@ -11,6 +11,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { colors, font, radius, transition } from '../theme';
+import { strings } from '../i18n';
 
 type Props = {
   images: string[];
@@ -106,7 +107,7 @@ export default function PhotoCarousel({
         <>
           <Pressable
             onPress={() => goTo(index - 1)}
-            accessibilityLabel="Foto sebelumnya"
+            accessibilityLabel={strings().prevPhoto}
             hitSlop={6}
             style={({ pressed }) => [styles.arrow, styles.arrowLeft, pressed && styles.pressed]}
           >
@@ -114,7 +115,7 @@ export default function PhotoCarousel({
           </Pressable>
           <Pressable
             onPress={() => goTo(index + 1)}
-            accessibilityLabel="Foto berikutnya"
+            accessibilityLabel={strings().nextPhoto}
             hitSlop={6}
             style={({ pressed }) => [styles.arrow, styles.arrowRight, pressed && styles.pressed]}
           >
@@ -151,7 +152,7 @@ export default function PhotoCarousel({
           <Pressable
             key={uri + i}
             onPress={() => goTo(i)}
-            accessibilityLabel={`Foto ${i + 1}`}
+            accessibilityLabel={strings().photoN(i + 1)}
             style={[styles.thumb, i === index && styles.thumbActive]}
           >
             <Image source={{ uri }} style={styles.image} resizeMode="cover" />

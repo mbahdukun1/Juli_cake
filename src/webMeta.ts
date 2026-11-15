@@ -1,17 +1,18 @@
 import { Platform } from 'react-native';
 import { BRAND } from './config';
+import { Lang, strings } from './i18n';
 import { ICON_URI } from './logo';
 
-const TITLE = `${BRAND.name} — Kue Rumahan ${BRAND.address.split(',').pop()?.trim() ?? ''}`.trim();
-
-const DESCRIPTION =
-  'Kue rumahan yang dipanggang per pesanan: cake, brownies, pastry, dan cookies tanpa pengawet. Pilih ukuran, atur jumlah, lalu pesan langsung lewat WhatsApp.';
-
-export function applyWebMeta() {
+export function applyWebMeta(lang: Lang) {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return;
 
+  const t = strings(lang);
+  const city = BRAND.address.split(',').pop()?.trim() ?? '';
+  const TITLE = `${BRAND.name} — ${t.metaTitle} ${city}`.trim();
+  const DESCRIPTION = t.metaDescription;
+
   document.title = TITLE;
-  document.documentElement.lang = 'id';
+  document.documentElement.lang = lang;
 
   setMeta('name', 'description', DESCRIPTION);
   setMeta('name', 'theme-color', '#A63D26');
@@ -20,7 +21,7 @@ export function applyWebMeta() {
   setMeta('property', 'og:site_name', BRAND.name);
   setMeta('property', 'og:title', TITLE);
   setMeta('property', 'og:description', DESCRIPTION);
-  setMeta('property', 'og:locale', 'id_ID');
+  setMeta('property', 'og:locale', lang === 'en' ? 'en_US' : 'id_ID');
 
   setMeta('name', 'twitter:card', 'summary');
   setMeta('name', 'twitter:title', TITLE);

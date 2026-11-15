@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, font, radius } from '../theme';
+import { strings } from '../i18n';
 
 type Props = {
   qty: number;
@@ -13,7 +14,7 @@ export default function QtyStepper({ qty, onChange, size = 'md' }: Props) {
   return (
     <View style={[styles.wrap, { height: dim + 6 }]}>
       <Pressable
-        accessibilityLabel="Kurangi jumlah"
+        accessibilityLabel={strings().decrease}
         onPress={() => onChange(-1)}
         style={({ pressed }) => [
           styles.btn,
@@ -27,7 +28,7 @@ export default function QtyStepper({ qty, onChange, size = 'md' }: Props) {
       <Text style={[styles.qty, size === 'sm' && { fontSize: 14 }]}>{qty}</Text>
 
       <Pressable
-        accessibilityLabel="Tambah jumlah"
+        accessibilityLabel={strings().increase}
         onPress={() => onChange(1)}
         style={({ pressed }) => [
           styles.btn,

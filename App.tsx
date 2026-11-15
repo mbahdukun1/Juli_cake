@@ -29,9 +29,10 @@ import CartSheet from './src/components/CartSheet';
 import ProductCard from './src/components/ProductCard';
 import Logo from './src/components/Logo';
 import ProductDetail from './src/components/ProductDetail';
-import { CATEGORIES, CategoryId, formatIDR, Product, Variant } from './src/catalog';
+import { CATEGORIES, CategoryId, formatIDR, formatTotal, Product, Variant } from './src/catalog';
 import { useCatalog } from './src/catalogStore';
-import { BRAND, FAQ, HIGHLIGHTS, STEPS } from './src/config';
+import { BRAND, HIGHLIGHT_ICONS } from './src/config';
+import { Lang, localizeProduct, useLang } from './src/i18n';
 import { colors, font, kicker, radius, shadow, space, transition } from './src/theme';
 import { useCart } from './src/useCart';
 import { useViewportWidth } from './src/useViewportWidth';
@@ -81,7 +82,8 @@ export default function App() {
 }
 
 function Storefront() {
-  useEffect(applyWebMeta, []);
+  const { lang, t, setLang } = useLang();
+  useEffect(() => applyWebMeta(lang), [lang]);
 
   const catalog = useCatalog();
   const PRODUCTS = catalog.products;
@@ -110,21 +112,26 @@ function Storefront() {
     return (withPhoto.length >= 3 ? withPhoto : PRODUCTS).slice(0, 3);
   }, [PRODUCTS]);
 
-  const featured: Product | undefined =
+  const featuredRaw: Product | undefined =
     PRODUCTS.find((p) => p.badge === 'Best Seller') ?? PRODUCTS[0];
+  const featured = featuredRaw ? localizeProduct(featuredRaw, lang) : undefined;
 
   const products = useMemo(() => {
     const q = query.trim().toLowerCase();
     return PRODUCTS.filter((p) => {
       const byCat = category === 'all' || p.category === category;
+      const local = localizeProduct(p, lang);
       const byQuery =
         !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        p.ingredients.some((i) => i.toLowerCase().includes(q));
+        [p, local].some(
+          (x) =>
+            x.name.toLowerCase().includes(q) ||
+            x.description.toLowerCase().includes(q) ||
+            x.ingredients.some((i) => i.toLowerCase().includes(q))
+        );
       return byCat && byQuery;
     });
-  }, [PRODUCTS, category, query]);
+  }, [PRODUCTS, category, query, lang]);
 
   const markSection = (key: SectionKey) => (e: LayoutChangeEvent) => {
     sectionY.current[key] = e.nativeEvent.layout.y;
@@ -154,37 +161,37 @@ function Storefront() {
         <View style={styles.heroBand}>
           <View style={[styles.container, wide && styles.heroRow]}>
             <View style={[styles.heroCopy, wide && { flex: 1, paddingRight: 40 }]}>
-              <Text style={styles.heroKicker}>Jakarta · Dapur rumahan</Text>
+              <Text style={styles.heroKicker}>{t.heroKicker}</Text>
               <Text
                 style={[
                   styles.heroTitle,
                   !wide && { fontSize: mid ? 40 : 33, lineHeight: mid ? 48 : 40 },
                 ]}
               >
-                {BRAND.headline}
+                {t.headline}
               </Text>
-              <Text style={styles.heroText}>{BRAND.description}</Text>
+              <Text style={styles.heroText}>{t.heroText}</Text>
 
               <View style={styles.heroActions}>
                 <Pressable
                   onPress={() => goTo('katalog')}
                   style={({ pressed }) => [styles.btnPrimary, pressed && styles.pressed]}
                 >
-                  <Text style={styles.btnPrimaryText}>Lihat katalog</Text>
+                  <Text style={styles.btnPrimaryText}>{t.seeCatalog}</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => openWhatsAppChat()}
                   style={({ pressed }) => [styles.btnGhost, pressed && styles.pressed]}
                 >
-                  <Text style={styles.btnGhostText}>Tanya dulu via WhatsApp</Text>
+                  <Text style={styles.btnGhostText}>{t.askWhatsApp}</Text>
                 </Pressable>
               </View>
 
               <View style={styles.statRow}>
-                {BRAND.stats.map((s, i) => (
-                  <View key={s.label} style={[styles.stat, i > 0 && styles.statDivider]}>
-                    <Text style={styles.statValue}>{s.value}</Text>
-                    <Text style={styles.statLabel}>{s.label}</Text>
+                {t.statValues.map((value, i) => (
+                  <View key={i} style={[styles.stat, i > 0 && styles.statDivider]}>
+                    <Text style={styles.statValue}>{value}</Text>
+                    <Text style={styles.statLabel}>{t.stats[i]}</Text>
                   </View>
                 ))}
               </View>
@@ -204,12 +211,15 @@ function Storefront() {
                     <Text style={styles.artEmoji}>{featured.emoji}</Text>
                   )}
                   <View style={styles.artTag}>
-                    <Text style={styles.artTagText}>🔥 Baru keluar oven</Text>
+                    <Text style={styles.artTagText}>{t.freshTag}</Text>
                   </View>
                 </View>
 
                 <Pressable
-                  onPress={() => setDetail({ product: featured, variant: featured.variants[0] })}
+                  onPress={() =>
+                    featuredRaw &&
+                    setDetail({ product: featuredRaw, variant: featuredRaw.variants[0] })
+                  }
                   style={({ pressed }) => [styles.artCard, pressed && styles.pressed]}
                 >
                   <View style={[styles.artCardIcon, { backgroundColor: featured.tint }]}>
@@ -224,7 +234,7 @@ function Storefront() {
                     )}
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.artCardKicker}>Paling sering dipesan</Text>
+                    <Text style={styles.artCardKicker}>{t.mostOrdered}</Text>
                     <Text style={styles.artCardName} numberOfLines={1}>
                       {featured.name}
                     </Text>
@@ -242,16 +252,16 @@ function Storefront() {
 
         <View style={styles.container}>
           <View style={styles.strip}>
-            {HIGHLIGHTS.map((h, i) => (
+            {t.highlights.map((h, i) => (
               <View
-                key={h.title}
+                key={i}
                 style={[
                   styles.stripItem,
                   { flexBasis: wide ? 0 : mid ? '46%' : '100%' },
                   wide && i > 0 && styles.stripDivider,
                 ]}
               >
-                <Text style={styles.stripIcon}>{h.icon}</Text>
+                <Text style={styles.stripIcon}>{HIGHLIGHT_ICONS[i]}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.stripTitle}>{h.title}</Text>
                   <Text style={styles.stripText}>{h.text}</Text>
@@ -263,8 +273,8 @@ function Storefront() {
 
         <View onLayout={markSection('katalog')} style={styles.container}>
           <SectionHead
-            title="Semua yang kami panggang"
-            note={`${products.length} dari ${PRODUCTS.length} menu`}
+            title={t.catalogTitle}
+            note={t.catalogCount(products.length, PRODUCTS.length)}
             wide={wide}
           />
 
@@ -274,7 +284,7 @@ function Storefront() {
               <TextInput
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Cari kue atau bahan…"
+                placeholder={t.searchPlaceholder}
                 placeholderTextColor={colors.faint}
                 style={styles.searchInput}
               />
@@ -291,7 +301,7 @@ function Storefront() {
               contentContainerStyle={styles.chipRow}
             >
               <Chip
-                label="Semua"
+                label={t.all}
                 emoji="🍽️"
                 active={category === 'all'}
                 onPress={() => setCategory('all')}
@@ -299,7 +309,7 @@ function Storefront() {
               {CATEGORIES.map((c) => (
                 <Chip
                   key={c.id}
-                  label={c.label}
+                  label={t.categories[c.id] ?? c.label}
                   emoji={c.emoji}
                   active={category === c.id}
                   onPress={() => setCategory(c.id)}
@@ -323,15 +333,13 @@ function Storefront() {
 
           {!catalog.ready ? (
             <View style={styles.emptyState}>
-              <Text style={styles.emptyText}>Memuat menu…</Text>
+              <Text style={styles.emptyText}>{t.loading}</Text>
             </View>
           ) : products.length === 0 ? (
             <View style={styles.emptyState}>
               <Text style={styles.emptyEmoji}>🍽️</Text>
-              <Text style={styles.emptyTitle}>Belum ada yang cocok</Text>
-              <Text style={styles.emptyText}>
-                Coba kata kunci lain, atau reset filternya.
-              </Text>
+              <Text style={styles.emptyTitle}>{t.emptyTitle}</Text>
+              <Text style={styles.emptyText}>{t.emptyText}</Text>
               <Pressable
                 onPress={() => {
                   setQuery('');
@@ -339,7 +347,7 @@ function Storefront() {
                 }}
                 style={({ pressed }) => [styles.btnGhost, pressed && styles.pressed]}
               >
-                <Text style={styles.btnGhostText}>Reset filter</Text>
+                <Text style={styles.btnGhostText}>{t.resetFilter}</Text>
               </Pressable>
             </View>
           ) : null}
@@ -347,12 +355,12 @@ function Storefront() {
 
         <View onLayout={markSection('cara')} style={styles.band}>
           <View style={styles.container}>
-            <SectionHead title="Cara pesan" wide={wide} />
+            <SectionHead title={t.howTitle} wide={wide} />
 
             <View style={[styles.stepRow, !wide && { flexDirection: 'column', gap: 28 }]}>
               {wide ? <View style={styles.stepLine} /> : null}
-              {STEPS.map((s, i) => (
-                <View key={s.title} style={[styles.step, !wide && styles.stepMobile]}>
+              {t.steps.map((s, i) => (
+                <View key={i} style={[styles.step, !wide && styles.stepMobile]}>
                   <View style={styles.stepNo}>
                     <Text style={styles.stepNoText}>{i + 1}</Text>
                   </View>
@@ -368,16 +376,16 @@ function Storefront() {
 
         <View onLayout={markSection('faq')} style={styles.container}>
           <SectionHead
-            title="Yang sering ditanyakan"
+            title={t.faqTitle}
             wide={wide}
           />
 
           <View style={styles.faqList}>
-            {FAQ.map((item, i) => {
+            {t.faq.map((item, i) => {
               const open = openFaq === i;
               return (
                 <Pressable
-                  key={item.q}
+                  key={i}
                   onPress={() => setOpenFaq(open ? null : i)}
                   style={[styles.faqItem, open && styles.faqItemOpen]}
                 >
@@ -403,18 +411,15 @@ function Storefront() {
 
             <View style={[styles.ctaCopy, wide && { flex: 1 }]}>
               <View style={styles.ctaPill}>
-                <Text style={styles.ctaPillText}>✨ Custom order</Text>
+                <Text style={styles.ctaPillText}>{t.ctaPill}</Text>
               </View>
               <Text style={[styles.ctaTitle, !mid && { fontSize: 28, lineHeight: 36 }]}>
-                Kue custom untuk hari spesial, bisa kami buatkan.
+                {t.ctaTitle}
               </Text>
-              <Text style={styles.ctaText}>
-                Ceritakan acaranya — ulang tahun, lamaran, atau syukuran. Kami bantu pilih rasa,
-                ukuran, dan dekorasi yang pas dengan budget.
-              </Text>
+              <Text style={styles.ctaText}>{t.ctaText}</Text>
 
               <View style={styles.ctaPerks}>
-                {['🎨 Tema & warna bebas', '✍️ Tulisan di kue gratis', '🎂 Ukuran sesuai tamu'].map(
+                {t.ctaPerks.map(
                   (perk) => (
                     <View key={perk} style={styles.ctaPerk}>
                       <Text style={styles.ctaPerkText}>{perk}</Text>
@@ -428,16 +433,16 @@ function Storefront() {
                   onPress={() => openWhatsAppChat()}
                   style={({ pressed }) => [styles.ctaBtn, pressed && styles.pressed]}
                 >
-                  <Text style={styles.ctaBtnText}>💬 Diskusi di WhatsApp</Text>
+                  <Text style={styles.ctaBtnText}>{t.ctaChat}</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => goTo('katalog')}
                   style={({ pressed }) => [styles.ctaGhost, pressed && styles.pressed]}
                 >
-                  <Text style={styles.ctaGhostText}>Lihat katalog</Text>
+                  <Text style={styles.ctaGhostText}>{t.seeCatalog}</Text>
                 </Pressable>
               </View>
-              <Text style={styles.ctaHours}>Fast respon · {BRAND.hours}</Text>
+              <Text style={styles.ctaHours}>{t.ctaHours} · {t.hours}</Text>
             </View>
 
             {mid && collage.length ? (
@@ -465,8 +470,8 @@ function Storefront() {
                 <View style={styles.collageBadge}>
                   <Text style={styles.collageBadgeIcon}>💬</Text>
                   <View>
-                    <Text style={styles.collageBadgeTitle}>Konsultasi gratis</Text>
-                    <Text style={styles.collageBadgeText}>Desain dibantu sampai cocok</Text>
+                    <Text style={styles.collageBadgeTitle}>{t.freeConsult}</Text>
+                    <Text style={styles.collageBadgeText}>{t.freeConsultText}</Text>
                   </View>
                 </View>
               </View>
@@ -482,18 +487,18 @@ function Storefront() {
             </View>
 
             <View style={styles.footerCol}>
-              <Text style={styles.footerLabel}>Kunjungi</Text>
+              <Text style={styles.footerLabel}>{t.visit}</Text>
               <Text style={styles.footerText}>{BRAND.address}</Text>
-              <Text style={styles.footerText}>{BRAND.hours}</Text>
+              <Text style={styles.footerText}>{t.hours}</Text>
             </View>
 
             <View style={styles.footerCol}>
-              <Text style={styles.footerLabel}>Terhubung</Text>
+              <Text style={styles.footerLabel}>{t.connect}</Text>
               <Pressable onPress={() => Linking.openURL(BRAND.instagramUrl)}>
                 <Text style={styles.footerLink}>Instagram {BRAND.instagram} ↗</Text>
               </Pressable>
               <Pressable onPress={() => openWhatsAppChat()}>
-                <Text style={styles.footerLink}>Chat WhatsApp →</Text>
+                <Text style={styles.footerLink}>{t.chatWhatsApp}</Text>
               </Pressable>
             </View>
           </View>
@@ -501,7 +506,7 @@ function Storefront() {
           <View style={styles.container}>
             <View style={styles.footerRule} />
             <Text style={styles.footerFine}>
-              © {new Date().getFullYear()} {BRAND.name}. Dibuat dengan sepenuh hati.
+              © {new Date().getFullYear()} {BRAND.name}. {t.madeWithLove}
             </Text>
           </View>
         </View>
@@ -524,31 +529,34 @@ function Storefront() {
             <Logo height={scrolled ? 44 : 58} />
             {!scrolled && mid ? (
               <View style={styles.brandDivider}>
-                <Text style={styles.brandSub}>{BRAND.tagline}</Text>
+                <Text style={styles.brandSub}>{t.tagline}</Text>
               </View>
             ) : null}
           </Pressable>
 
           {wide ? (
             <View style={styles.nav}>
-              <NavLink label="Katalog" onPress={() => goTo('katalog')} />
-              <NavLink label="Cara pesan" onPress={() => goTo('cara')} />
+              <NavLink label={t.navCatalog} onPress={() => goTo('katalog')} />
+              <NavLink label={t.navHow} onPress={() => goTo('cara')} />
               <NavLink label="FAQ" onPress={() => goTo('faq')} />
             </View>
           ) : null}
 
-          <Pressable
-            onPress={() => setCartOpen(true)}
-            style={({ pressed }) => [styles.cartBtn, pressed && styles.pressed]}
-          >
-            <Text style={styles.cartIcon}>🛒</Text>
-            {mid ? <Text style={styles.cartBtnText}>Keranjang</Text> : null}
-            {cart.totalQty > 0 ? (
-              <View style={styles.cartBadge}>
-                <Text style={styles.cartBadgeText}>{cart.totalQty}</Text>
-              </View>
-            ) : null}
-          </Pressable>
+          <View style={styles.headerActions}>
+            <LangToggle lang={lang} onChange={setLang} />
+            <Pressable
+              onPress={() => setCartOpen(true)}
+              style={({ pressed }) => [styles.cartBtn, pressed && styles.pressed]}
+            >
+              <Text style={styles.cartIcon}>🛒</Text>
+              {mid ? <Text style={styles.cartBtnText}>{t.cart}</Text> : null}
+              {cart.totalQty > 0 ? (
+                <View style={styles.cartBadge}>
+                  <Text style={styles.cartBadgeText}>{cart.totalQty}</Text>
+                </View>
+              ) : null}
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -559,11 +567,11 @@ function Storefront() {
             style={({ pressed }) => [styles.floatBar, pressed && styles.pressed]}
           >
             <View>
-              <Text style={styles.floatQty}>{cart.totalQty} item di keranjang</Text>
-              <Text style={styles.floatTotal}>{formatIDR(cart.totalPrice)}</Text>
+              <Text style={styles.floatQty}>{t.cartItems(cart.totalQty)}</Text>
+              <Text style={styles.floatTotal}>{formatTotal(cart.totalPrice, cart.pricePending)}</Text>
             </View>
             <View style={styles.floatCta}>
-              <Text style={styles.floatCtaText}>Pesan sekarang →</Text>
+              <Text style={styles.floatCtaText}>{t.orderNow}</Text>
             </View>
           </Pressable>
         </View>
@@ -599,6 +607,30 @@ function SectionHead({ title, note, wide }: { title: string; note?: string; wide
     <View style={[styles.sectionHead, wide && styles.sectionHeadRow]}>
       <Text style={styles.sectionTitle}>{title}</Text>
       {note ? <Text style={styles.sectionNote}>{note}</Text> : null}
+    </View>
+  );
+}
+
+function LangToggle({ lang, onChange }: { lang: Lang; onChange: (lang: Lang) => void }) {
+  return (
+    <View style={styles.langWrap} accessibilityRole="radiogroup">
+      {(['id', 'en'] as const).map((code) => {
+        const active = code === lang;
+        return (
+          <Pressable
+            key={code}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={code === 'id' ? 'Bahasa Indonesia' : 'English'}
+            onPress={() => onChange(code)}
+            style={[styles.langBtn, active && styles.langBtnActive]}
+          >
+            <Text style={[styles.langText, active && styles.langTextActive]}>
+              {code.toUpperCase()}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -672,6 +704,19 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   nav: { flexDirection: 'row', gap: 28 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  langWrap: {
+    flexDirection: 'row',
+    padding: 3,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  langBtn: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.pill },
+  langBtnActive: { backgroundColor: colors.ink },
+  langText: { fontSize: 12, fontFamily: font.bold, color: colors.muted, letterSpacing: 0.5 },
+  langTextActive: { color: '#fff' },
   navText: { fontSize: 14, fontFamily: font.semibold, color: colors.muted },
   cartBtn: {
     flexDirection: 'row',

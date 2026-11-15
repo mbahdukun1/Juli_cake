@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { addDays, dateKey, formatChip, relativeLabel, today } from '../dates';
+import { useLang } from '../i18n';
 import { colors, font, radius } from '../theme';
 
 const DAYS_SHOWN = 14;
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export default function DatePicker({ earliest, selected, onSelect }: Props) {
+  const { t } = useLang();
   const start = today();
   const earliestKey = dateKey(earliest);
   const selectedKey = dateKey(selected);
@@ -35,7 +37,7 @@ export default function DatePicker({ earliest, selected, onSelect }: Props) {
             key={key}
             disabled={disabled}
             onPress={() => onSelect(date)}
-            accessibilityLabel={`${chip.day} ${chip.num} ${chip.month}${disabled ? ' (belum bisa)' : ''}`}
+            accessibilityLabel={`${chip.day} ${chip.num} ${chip.month}${disabled ? t.unavailable : ''}`}
             style={[styles.chip, active && styles.chipActive, disabled && styles.chipDisabled]}
           >
             <Text style={[styles.day, active && styles.textActive]}>{rel ?? chip.day}</Text>

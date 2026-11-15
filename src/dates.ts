@@ -1,9 +1,4 @@
-const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-const BULAN = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
+import { strings } from './i18n';
 
 export function today(): Date {
   const d = new Date();
@@ -21,22 +16,20 @@ export function dateKey(date: Date): string {
 }
 
 export function formatFull(date: Date): string {
-  const hariPanjang = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-  return `${hariPanjang[date.getDay()]}, ${date.getDate()} ${BULAN[date.getMonth()]} ${date.getFullYear()}`;
+  const t = strings();
+  return `${t.daysLong[date.getDay()]}, ${date.getDate()} ${t.monthsLong[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 export function formatChip(date: Date): { day: string; num: string; month: string } {
+  const t = strings();
   return {
-    day: HARI[date.getDay()],
+    day: t.days[date.getDay()],
     num: String(date.getDate()),
-    month: BULAN_PENDEK[date.getMonth()],
+    month: t.months[date.getMonth()],
   };
 }
 
 export function relativeLabel(date: Date): string | null {
   const diff = Math.round((date.getTime() - today().getTime()) / 86_400_000);
-  if (diff === 0) return 'Hari ini';
-  if (diff === 1) return 'Besok';
-  if (diff === 2) return 'Lusa';
-  return null;
+  return strings().relative[diff] ?? null;
 }

@@ -1,7 +1,7 @@
 create table if not exists public.products (
   id          text primary key,
   name        text not null,
-  category    text not null default 'cake',
+  category    text not null default 'bolu',
   description text not null default '',
   story       text not null default '',
   emoji       text not null default '🍰',
