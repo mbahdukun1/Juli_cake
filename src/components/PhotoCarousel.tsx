@@ -11,6 +11,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { colors, font, radius, transition } from '../theme';
+import { smallPhoto } from '../catalog';
 import { strings } from '../i18n';
 
 type Props = {
@@ -95,7 +96,9 @@ export default function PhotoCarousel({
               accessibilityLabel={accessibilityLabel}
               style={{ width, height }}
             >
-              <Image source={{ uri }} style={styles.image} resizeMode="cover" />
+              {Math.abs(i - index) <= 1 ? (
+                <Image source={{ uri }} style={styles.image} resizeMode="cover" />
+              ) : null}
             </Pressable>
           ))}
         </ScrollView>
@@ -155,7 +158,7 @@ export default function PhotoCarousel({
             accessibilityLabel={strings().photoN(i + 1)}
             style={[styles.thumb, i === index && styles.thumbActive]}
           >
-            <Image source={{ uri }} style={styles.image} resizeMode="cover" />
+            <Image source={{ uri: smallPhoto(uri) }} style={styles.image} resizeMode="cover" />
           </Pressable>
         ))}
       </ScrollView>

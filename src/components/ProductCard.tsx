@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { formatIDR, Product, Variant } from '../catalog';
+import { formatIDR, Product, smallPhoto, Variant } from '../catalog';
 import { localizeProduct, phrase, useLang } from '../i18n';
 import { colors, font, radius, shadow, transition } from '../theme';
 import PhotoCarousel from './PhotoCarousel';
@@ -35,11 +35,11 @@ export default function ProductCard({
         hovered && styles.cardHovered,
         qty > 0 && styles.cardActive,
       ]}
-      onPointerEnter={() => setHovered(true)}
+      onPointerEnter={(e) => e.nativeEvent.pointerType === 'mouse' && setHovered(true)}
       onPointerLeave={() => setHovered(false)}
     >
       <PhotoCarousel
-        images={product.images}
+        images={product.images.map(smallPhoto)}
         width={width - 2}
         height={196}
         emoji={product.emoji}

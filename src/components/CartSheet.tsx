@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { formatIDR, formatTotal, Product, Variant } from '../catalog';
+import { formatIDR, formatTotal, Product, smallPhoto, Variant } from '../catalog';
 import { addDays, dateKey, formatFull, today } from '../dates';
 import { localizeProduct, phrase, useLang } from '../i18n';
 import { colors, font, radius, shadow } from '../theme';
@@ -85,7 +85,7 @@ export default function CartSheet({
                 <View key={l.key} style={styles.line}>
                   <View style={[styles.lineThumb, { backgroundColor: l.product.tint }]}>
                     {l.product.images[0] ? (
-                      <Image source={{ uri: l.product.images[0] }} style={styles.lineImage} />
+                      <Image source={{ uri: smallPhoto(l.product.images[0]) }} style={styles.lineImage} />
                     ) : (
                       <Text style={{ fontSize: 22 }}>{l.product.emoji}</Text>
                     )}

@@ -237,6 +237,11 @@ const SEED: SeedProduct[] = [
 
 export const productPhoto = (name: string) => `/products/${name}.jpg`;
 
+export function smallPhoto(uri: string): string {
+  const match = /^\/products\/([^/]+\.jpg)$/.exec(uri);
+  return match ? `/products/sm/${match[1]}` : uri;
+}
+
 export const PRODUCTS: Product[] = SEED.map(({ photos, ...p }) => ({
   ...p,
   images: photos.map(productPhoto),

@@ -29,7 +29,15 @@ import CartSheet from './src/components/CartSheet';
 import ProductCard from './src/components/ProductCard';
 import Logo from './src/components/Logo';
 import ProductDetail from './src/components/ProductDetail';
-import { CATEGORIES, CategoryId, formatIDR, formatTotal, Product, Variant } from './src/catalog';
+import {
+  CATEGORIES,
+  CategoryId,
+  formatIDR,
+  formatTotal,
+  Product,
+  smallPhoto,
+  Variant,
+} from './src/catalog';
 import { useCatalog } from './src/catalogStore';
 import { BRAND, HIGHLIGHT_ICONS } from './src/config';
 import { Lang, localizeProduct, useLang } from './src/i18n';
@@ -203,7 +211,7 @@ function Storefront() {
                   <View style={[styles.artBlob, { backgroundColor: featured.tintDeep }]} />
                   {featured.images[0] ? (
                     <Image
-                      source={{ uri: featured.images[0] }}
+                      source={{ uri: smallPhoto(featured.images[0]) }}
                       style={StyleSheet.absoluteFill}
                       resizeMode="cover"
                     />
@@ -225,7 +233,7 @@ function Storefront() {
                   <View style={[styles.artCardIcon, { backgroundColor: featured.tint }]}>
                     {featured.images[0] ? (
                       <Image
-                        source={{ uri: featured.images[0] }}
+                        source={{ uri: smallPhoto(featured.images[0]) }}
                         style={StyleSheet.absoluteFill}
                         resizeMode="cover"
                       />
@@ -458,7 +466,7 @@ function Storefront() {
                   >
                     {item.images[0] ? (
                       <Image
-                        source={{ uri: item.images[0] }}
+                        source={{ uri: smallPhoto(item.images[0]) }}
                         style={styles.collageImg}
                         resizeMode="cover"
                       />
