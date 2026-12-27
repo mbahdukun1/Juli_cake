@@ -13,6 +13,7 @@ import {
 import { colors, font, radius, transition } from '../theme';
 import { smallPhoto } from '../catalog';
 import { strings } from '../i18n';
+import CardPhotos from './CardPhotos';
 
 type Props = {
   images: string[];
@@ -59,7 +60,7 @@ export default function PhotoCarousel({
 
   const goTo = (i: number) => {
     const next = (i + images.length) % images.length;
-    scrollRef.current?.scrollTo({ x: next * width, animated: true });
+    if (thumbnails) scrollRef.current?.scrollTo({ x: next * width, animated: true });
     setIndex(next);
   };
 
@@ -77,6 +78,15 @@ export default function PhotoCarousel({
           <Text style={[styles.emoji, { fontSize: emojiSize }, hovered && styles.emojiHovered]}>
             {emoji}
           </Text>
+        </Pressable>
+      ) : !thumbnails ? (
+        <Pressable
+          onPress={onPress}
+          disabled={!onPress}
+          accessibilityLabel={accessibilityLabel}
+          style={StyleSheet.absoluteFill}
+        >
+          <CardPhotos images={images} index={index} onSwipe={(step) => goTo(index + step)} />
         </Pressable>
       ) : width > 0 ? (
         <ScrollView

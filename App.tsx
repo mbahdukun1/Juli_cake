@@ -1,8 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
-  Image,
   Linking,
-  NativeSyntheticEvent,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -11,7 +9,6 @@ import {
   TextInput,
   View,
   type LayoutChangeEvent,
-  type NativeScrollEvent,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -28,6 +25,7 @@ import Dashboard from './src/admin/Dashboard';
 import CartSheet from './src/components/CartSheet';
 import ProductCard from './src/components/ProductCard';
 import Logo from './src/components/Logo';
+import Photo from './src/components/Photo';
 import ProductDetail from './src/components/ProductDetail';
 import {
   CATEGORIES,
@@ -41,6 +39,7 @@ import {
 import { useCatalog } from './src/catalogStore';
 import { BRAND, HIGHLIGHT_ICONS } from './src/config';
 import { Lang, localizeProduct, useLang } from './src/i18n';
+import { IS_WEB, usePageLock, usePageScroll, useScrolled } from './src/pageScroll';
 import { colors, font, kicker, radius, shadow, space, transition } from './src/theme';
 import { useCart } from './src/useCart';
 import { useViewportWidth } from './src/useViewportWidth';
@@ -52,6 +51,7 @@ const PAD = 20;
 const GAP = 20;
 const HEADER_TALL = 76;
 const HEADER_SHORT = 62;
+const PINNED = (IS_WEB ? 'fixed' : 'absolute') as 'absolute';
 
 type SectionKey = 'katalog' | 'cara' | 'faq';
 
@@ -90,7 +90,8 @@ export default function App() {
 }
 
 function Storefront() {
-  const { lang, t, setLang } = useLang();
+  const { lang, t } = useLang();
+  usePageScroll();
   useEffect(() => applyWebMeta(lang), [lang]);
 
   const catalog = useCatalog();
@@ -103,8 +104,9 @@ function Storefront() {
   const [query, setQuery] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
   const [detail, setDetail] = useState<{ product: Product; variant: Variant } | null>(null);
-  const [scrolled, setScrolled] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  usePageLock(cartOpen || detail !== null);
 
   const scrollRef = useRef<ScrollView>(null);
   const sectionY = useRef<Record<SectionKey, number>>({ katalog: 0, cara: 0, faq: 0 });
@@ -145,27 +147,19 @@ function Storefront() {
     sectionY.current[key] = e.nativeEvent.layout.y;
   };
 
-  const goTo = (key: SectionKey) =>
-    scrollRef.current?.scrollTo({
-      y: Math.max(sectionY.current[key] - HEADER_SHORT - 8, 0),
-      animated: true,
-    });
+  const scrollToY = (y: number) => {
+    if (IS_WEB) window.scrollTo({ top: y, behavior: 'smooth' });
+    else scrollRef.current?.scrollTo({ y, animated: true });
+  };
 
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
-    setScrolled(e.nativeEvent.contentOffset.y > 12);
+  const goTo = (key: SectionKey) =>
+    scrollToY(Math.max(sectionY.current[key] - (mid ? HEADER_SHORT : HEADER_TALL) - 8, 0));
 
   return (
     <SafeAreaView style={styles.root}>
       <StatusBar style="dark" />
 
-      <ScrollView
-        ref={scrollRef}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={{ paddingTop: HEADER_TALL }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+      <PageBody scrollRef={scrollRef}>
         <View style={styles.heroBand}>
           <View style={[styles.container, wide && styles.heroRow]}>
             <View style={[styles.heroCopy, wide && { flex: 1, paddingRight: 40 }]}>
@@ -210,11 +204,7 @@ function Storefront() {
                 <View style={[styles.artPanel, { backgroundColor: featured.tint }]}>
                   <View style={[styles.artBlob, { backgroundColor: featured.tintDeep }]} />
                   {featured.images[0] ? (
-                    <Image
-                      source={{ uri: smallPhoto(featured.images[0]) }}
-                      style={StyleSheet.absoluteFill}
-                      resizeMode="cover"
-                    />
+                    <Photo uri={smallPhoto(featured.images[0])} eager />
                   ) : (
                     <Text style={styles.artEmoji}>{featured.emoji}</Text>
                   )}
@@ -232,11 +222,7 @@ function Storefront() {
                 >
                   <View style={[styles.artCardIcon, { backgroundColor: featured.tint }]}>
                     {featured.images[0] ? (
-                      <Image
-                        source={{ uri: smallPhoto(featured.images[0]) }}
-                        style={StyleSheet.absoluteFill}
-                        resizeMode="cover"
-                      />
+                      <Photo uri={smallPhoto(featured.images[0])} eager />
                     ) : (
                       <Text style={{ fontSize: 22 }}>{featured.emoji}</Text>
                     )}
@@ -465,11 +451,7 @@ function Storefront() {
                     ]}
                   >
                     {item.images[0] ? (
-                      <Image
-                        source={{ uri: smallPhoto(item.images[0]) }}
-                        style={styles.collageImg}
-                        resizeMode="cover"
-                      />
+                      <Photo uri={smallPhoto(item.images[0])} />
                     ) : (
                       <Text style={{ fontSize: 56 }}>{item.emoji}</Text>
                     )}
@@ -520,53 +502,16 @@ function Storefront() {
         </View>
 
         <View style={{ height: cart.totalQty > 0 ? 110 : 24 }} />
-      </ScrollView>
+      </PageBody>
 
-      <View
-        style={[
-          styles.header,
-          { height: scrolled ? HEADER_SHORT : HEADER_TALL },
-          scrolled && styles.headerScrolled,
-        ]}
-      >
-        <View style={[styles.container, styles.headerRow]}>
-          <Pressable
-            onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
-            style={styles.brandWrap}
-          >
-            <Logo height={scrolled ? 44 : 58} />
-            {!scrolled && mid ? (
-              <View style={styles.brandDivider}>
-                <Text style={styles.brandSub}>{t.tagline}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-
-          {wide ? (
-            <View style={styles.nav}>
-              <NavLink label={t.navCatalog} onPress={() => goTo('katalog')} />
-              <NavLink label={t.navHow} onPress={() => goTo('cara')} />
-              <NavLink label="FAQ" onPress={() => goTo('faq')} />
-            </View>
-          ) : null}
-
-          <View style={styles.headerActions}>
-            <LangToggle lang={lang} onChange={setLang} />
-            <Pressable
-              onPress={() => setCartOpen(true)}
-              style={({ pressed }) => [styles.cartBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.cartIcon}>🛒</Text>
-              {mid ? <Text style={styles.cartBtnText}>{t.cart}</Text> : null}
-              {cart.totalQty > 0 ? (
-                <View style={styles.cartBadge}>
-                  <Text style={styles.cartBadgeText}>{cart.totalQty}</Text>
-                </View>
-              ) : null}
-            </Pressable>
-          </View>
-        </View>
-      </View>
+      <StoreHeader
+        wide={wide}
+        mid={mid}
+        cartQty={cart.totalQty}
+        onHome={() => scrollToY(0)}
+        onNav={goTo}
+        onCart={() => setCartOpen(true)}
+      />
 
       {cart.totalQty > 0 && !cartOpen && !detail ? (
         <View style={styles.floatWrap}>
@@ -609,6 +554,93 @@ function Storefront() {
   );
 }
 
+function PageBody({
+  scrollRef,
+  children,
+}: {
+  scrollRef: RefObject<ScrollView | null>;
+  children: ReactNode;
+}) {
+  if (IS_WEB) return <View style={{ paddingTop: HEADER_TALL }}>{children}</View>;
+  return (
+    <ScrollView
+      ref={scrollRef}
+      contentContainerStyle={{ paddingTop: HEADER_TALL }}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+function StoreHeader({
+  wide,
+  mid,
+  cartQty,
+  onHome,
+  onNav,
+  onCart,
+}: {
+  wide: boolean;
+  mid: boolean;
+  cartQty: number;
+  onHome: () => void;
+  onNav: (key: SectionKey) => void;
+  onCart: () => void;
+}) {
+  const { lang, t, setLang } = useLang();
+  const scrolled = useScrolled();
+  const compact = scrolled && mid;
+
+  return (
+    <View
+      style={[
+        styles.header,
+        { height: compact ? HEADER_SHORT : HEADER_TALL },
+        scrolled && styles.headerScrolled,
+      ]}
+    >
+      <View style={[styles.container, styles.headerRow]}>
+        <Pressable
+          onPress={onHome}
+          style={styles.brandWrap}
+        >
+          <Logo height={compact || !mid ? 44 : 58} />
+          {!compact && mid ? (
+            <View style={styles.brandDivider}>
+              <Text style={styles.brandSub}>{t.tagline}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+
+        {wide ? (
+          <View style={styles.nav}>
+            <NavLink label={t.navCatalog} onPress={() => onNav('katalog')} />
+            <NavLink label={t.navHow} onPress={() => onNav('cara')} />
+            <NavLink label="FAQ" onPress={() => onNav('faq')} />
+          </View>
+        ) : null}
+
+        <View style={styles.headerActions}>
+          <LangToggle lang={lang} onChange={setLang} />
+          <Pressable
+            onPress={onCart}
+            style={({ pressed }) => [styles.cartBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.cartIcon}>🛒</Text>
+            {mid ? <Text style={styles.cartBtnText}>{t.cart}</Text> : null}
+            {cartQty > 0 ? (
+              <View style={styles.cartBadge}>
+                <Text style={styles.cartBadgeText}>{cartQty}</Text>
+              </View>
+            ) : null}
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 function SectionHead({ title, note, wide }: { title: string; note?: string; wide: boolean }) {
   return (
@@ -688,7 +720,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.72 },
 
   header: {
-    position: 'absolute',
+    position: PINNED,
+    zIndex: 10,
     top: 0,
     left: 0,
     right: 0,
@@ -1055,7 +1088,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     boxShadow: '0px 18px 40px rgba(0,0,0,0.35)',
   },
-  collageImg: { width: '100%', height: '100%' },
   collageBadge: {
     position: 'absolute',
     left: 0,
@@ -1090,7 +1122,8 @@ const styles = StyleSheet.create({
   footerFine: { fontFamily: font.body, fontSize: 12, color: colors.faint },
 
   floatWrap: {
-    position: 'absolute',
+    position: PINNED,
+    zIndex: 10,
     pointerEvents: 'box-none',
     left: 0,
     right: 0,
